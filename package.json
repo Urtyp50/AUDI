@@ -8,6 +8,6 @@
   "scripts": {
     "start": "node server.js",
     "search": "node scripts/cli.js",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   }
 }
