@@ -43,7 +43,7 @@ Alles (Merkliste, Weggewischt, Notizen, Checklisten) wird lokal am Gerät gespei
 
 ## Starten
 
-Benötigt Node.js ≥ 20, keine weiteren Abhängigkeiten.
+Benötigt Node.js ≥ 24, keine weiteren Abhängigkeiten.
 
 ```bash
 npm start            # http://localhost:8787

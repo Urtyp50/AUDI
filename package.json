@@ -4,7 +4,7 @@
   "private": true,
   "description": "PWA: findet Audi A4 Avant B8 auf österreichischen Gebrauchtwagenbörsen und bewertet die Inserate (Serviceheft, Zahnriemen, ZMS, ...)",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=24" },
   "scripts": {
     "start": "node server.js",
     "search": "node scripts/cli.js",
