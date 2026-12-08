@@ -1,0 +1,74 @@
+name: PWA bauen & veröffentlichen
+
+# Baut die PWA mit frischen Inseraten und veröffentlicht sie auf GitHub Pages.
+# - bei jedem Release (hängt zusätzlich ein ZIP an das Release)
+# - alle 6 Stunden (neue Inserate)
+# - bei Push auf main und manuell ("Run workflow")
+on:
+  release:
+    types: [published]
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # Release-Asset hochladen
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: npm test
+
+      # Detailseiten 24 h zwischenspeichern -> weniger Abrufe bei den Börsen
+      - name: Abruf-Cache wiederherstellen
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: fetch-cache-${{ github.run_id }}
+          restore-keys: fetch-cache-
+
+      - name: Inserate suchen & PWA bauen
+        env:
+          APP_VERSION: ${{ github.event.release.tag_name || github.sha }}
+        run: node scripts/build-static.js --out dist
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: ZIP an Release anhängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist && zip -qr "../a4-b8-finder-${{ github.event.release.tag_name }}.zip" . && cd ..
+          gh release upload "${{ github.event.release.tag_name }}" "a4-b8-finder-${{ github.event.release.tag_name }}.zip" --clobber
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

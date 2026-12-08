@@ -55,9 +55,22 @@ npm run search -- 4020 --radius 100 --top 10
 Die erste Suche dauert 1–3 Minuten, weil jede Inseratsseite einzeln gelesen wird (bewusst langsam, um die
 Börsen nicht zu überlasten). Danach kommen Detailseiten 24 h aus dem Cache (`.cache/`), Suchen sind dann schnell.
 
-### Am Handy als App
+### Am Handy als App (GitHub Pages – empfohlen)
 
-Eine PWA lässt sich nur über **HTTPS** (oder `localhost`) installieren. Möglichkeiten:
+Die App wird von GitHub Actions automatisch gebaut und auf **GitHub Pages** veröffentlicht:
+**https://urtyp50.github.io/AUDI/** → am Handy öffnen → „Zum Home-Bildschirm“.
+
+- Der Workflow [`build-pwa.yml`](.github/workflows/build-pwa.yml) durchsucht **alle 6 Stunden ganz Österreich**,
+  bewertet die Inserate und legt sie als `data/results.json` neben die App. Es braucht keinen eigenen Server.
+- Die App filtert am Handy selbst nach deinem Standort, Umkreis und km-Stand.
+- Neu bauen: Bei jedem **Release** (das ZIP der App hängt dann am Release), bei Push auf `main` oder manuell unter
+  *Actions → PWA bauen & veröffentlichen → Run workflow*.
+- Veröffentlicht werden nur Eckdaten und kurze Belegstellen, nicht die vollständigen Inseratstexte.
+- Einmalig nötig: *Settings → Pages → Source: „GitHub Actions“*.
+
+### Lokal mit Live-Suche
+
+Mit `npm start` sucht die App live (Umkreis direkt bei der Börse). Zum Installieren braucht es HTTPS:
 
 1. **Tailscale** (am einfachsten, privat): Am Mac `tailscale serve 8787` ausführen und die
    `https://<mac>.<tailnet>.ts.net`-Adresse am Handy öffnen → „Zum Home-Bildschirm“.
@@ -72,7 +85,7 @@ lib/willhaben.js   Suche + Detailseiten (__NEXT_DATA__-JSON)
 lib/autoscout.js   Suche (lat/lon + Radius) + Detailseiten inkl. Wartungsfelder
 lib/analyze.js     Textanalyse & Punkte
 lib/search.js      Ablauf, Umkreisfilter, B8-Erkennung, Duplikate
-data/plz-at.json   PLZ → Koordinaten (GeoNames, CC BY 4.0)
+public/data/plz-at.json  PLZ → Koordinaten (GeoNames, CC BY 4.0)
 public/            PWA (index.html, app.js, styles.css, sw.js, manifest)
 ```
 

@@ -38,6 +38,47 @@ const notes = store.get('notes', {});
 const checks = store.get('checks', {});
 const seenIds = new Set(store.get('seenIds', []));
 
+// ---------- Modus ----------
+// Lokal mit server.js: Live-Suche über /api/search.
+// Auf GitHub Pages (statisch): Ergebnisse kommen aus data/results.json (alle 6 h neu gebaut),
+// die App filtert selbst nach Standort und Umkreis.
+let plzTable = null;
+let STATIC = false;
+
+function distanceKm(a, b) {
+  if (!a || !b) return null;
+  const R = 6371, toRad = (d) => (d * Math.PI) / 180;
+  const h = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lon - a.lon) / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
+function acceptResult(msg) {
+  // "neu" = seit der letzten Suche hinzugekommen
+  const prevSeen = new Set(seenIds);
+  msg.results.forEach((r) => { r.isNew = prevSeen.size > 0 && !prevSeen.has(r.id); seenIds.add(r.id); });
+  store.set('seenIds', [...seenIds].slice(-3000));
+  data = msg;
+  store.set('lastResult', data);
+}
+
+async function staticSearch(prog) {
+  prog.textContent = 'Lade aktuelle Daten…';
+  const all = await (await fetch('data/results.json', { cache: 'no-store' })).json();
+  const radius = +$('#radius').value, maxKm = +$('#maxKm').value, allroad = $('#allroad').checked;
+  const results = all.results.filter((r) => {
+    r.distance = distanceKm(loc, r.coords);
+    if (r.distance != null && r.distance > radius) return false;
+    if (r.km && r.km > maxKm) return false;
+    if (r.analysis.allroad && !allroad) return false;
+    return true;
+  });
+  acceptResult({ ...all, results });
+  const age = Math.round((Date.now() - new Date(all.searchedAt)) / 36e5);
+  prog.textContent = `Datenstand: vor ${age < 1 ? '<1' : age} h (wird automatisch alle 6 h aktualisiert)` +
+    (all.errors.length ? ' · ⚠ ' + all.errors.join(' | ') : '');
+}
+
 // ---------- Standort ----------
 function setLoc(l) {
   loc = l;
@@ -50,10 +91,10 @@ $('#plz').addEventListener('change', async (e) => {
   const plz = e.target.value.trim();
   if (!/^\d{4}$/.test(plz)) return;
   try {
-    const r = await fetch(`/api/geocode?plz=${plz}`);
-    const j = await r.json();
-    if (j.error) throw new Error(j.error);
-    setLoc({ ...j, plz });
+    plzTable ??= await (await fetch('data/plz-at.json')).json();
+    const hit = plzTable[plz];
+    if (!hit) throw new Error(`PLZ ${plz} nicht gefunden`);
+    setLoc({ lat: hit[0], lon: hit[1], label: `${plz} ${hit[2]}`, plz });
   } catch (err) {
     $('#locLabel').textContent = '⚠ ' + err.message;
   }
@@ -79,6 +120,12 @@ $('#go').addEventListener('click', async () => {
   btn.disabled = true;
   prog.hidden = false;
   prog.textContent = 'Starte Suche…';
+  if (STATIC) {
+    try { await staticSearch(prog); }
+    catch (err) { prog.textContent = '⚠ Daten konnten nicht geladen werden: ' + err.message; }
+    btn.disabled = false;
+    return render();
+  }
   const q = new URLSearchParams({
     lat: loc.lat, lon: loc.lon, radius: $('#radius').value, maxKm: $('#maxKm').value,
     allroad: $('#allroad').checked ? '1' : '0',
@@ -99,12 +146,7 @@ $('#go').addEventListener('click', async () => {
         if (msg.type === 'progress') prog.textContent = msg.msg;
         if (msg.type === 'error') throw new Error(msg.msg);
         if (msg.type === 'result') {
-          // "neu" = seit der letzten Suche hinzugekommen
-          const prevSeen = new Set(seenIds);
-          msg.results.forEach((r) => { r.isNew = prevSeen.size > 0 && !prevSeen.has(r.id); seenIds.add(r.id); });
-          store.set('seenIds', [...seenIds].slice(-3000));
-          data = msg;
-          store.set('lastResult', data);
+          acceptResult(msg);
           prog.textContent = msg.errors.length ? '⚠ ' + msg.errors.join(' | ') : '';
           prog.hidden = !msg.errors.length;
         }
@@ -397,5 +439,11 @@ $('#radiusVal').textContent = $('#radius').value;
 if (loc) { setLoc(loc); if (loc.plz) $('#plz').value = loc.plz; } else renderPortalLinks();
 $('#maxKm').addEventListener('change', renderPortalLinks);
 render();
+
+// Statischer Modus? (data/results.json existiert nur im GitHub-Pages-Build)
+fetch('data/results.json', { method: 'HEAD', cache: 'no-store' }).then((r) => {
+  STATIC = r.ok;
+  if (STATIC) $('#go').textContent = 'Suchen (aktuelle Daten laden)';
+}).catch(() => {});
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
