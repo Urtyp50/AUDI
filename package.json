@@ -1,0 +1,13 @@
+{
+  "name": "audi-b8-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA: findet Audi A4 Avant B8 auf österreichischen Gebrauchtwagenbörsen und bewertet die Inserate (Serviceheft, Zahnriemen, ZMS, ...)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "search": "node scripts/cli.js",
+    "test": "node --test test/"
+  }
+}

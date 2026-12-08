@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A4 B8 Finder</title>
+  <meta name="theme-color" content="#111418">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>A4 Avant <span>B8</span> Finder</h1>
+    <p class="sub">willhaben · AutoScout24 · gebrauchtwagen.at</p>
+  </header>
+
+  <section class="panel" id="searchPanel">
+    <div class="row">
+      <label class="grow">Standort (PLZ)
+        <input id="plz" inputmode="numeric" maxlength="4" placeholder="z.B. 4020">
+      </label>
+      <button id="gps" class="ghost" title="Aktuellen Standort verwenden">📍 GPS</button>
+    </div>
+    <div class="loc" id="locLabel">Kein Standort gesetzt</div>
+    <div class="row">
+      <label class="grow">Umkreis: <b id="radiusVal">150</b> km
+        <input id="radius" type="range" min="25" max="300" step="25" value="150">
+      </label>
+    </div>
+    <div class="row">
+      <label class="grow">max. km-Stand
+        <input id="maxKm" type="number" step="10000" value="200000">
+      </label>
+      <label class="chk"><input id="allroad" type="checkbox"> allroad</label>
+    </div>
+    <button id="go" class="primary">Suchen</button>
+    <div id="progress" class="progress" hidden></div>
+  </section>
+
+  <nav class="modes" id="modeBar" hidden>
+    <button data-mode="swipe" class="mode">🔥 Swipen</button>
+    <button data-mode="list" class="mode">☰ Liste</button>
+    <button data-mode="favs" class="mode">★ Merkliste</button>
+    <button data-mode="trash" class="mode">✕ Weggewischt</button>
+  </nav>
+
+  <section class="panel filters" id="filterPanel" hidden>
+    <div class="row wrap">
+      <label class="chk"><input type="checkbox" id="fService" checked> nur Serviceheft belegt</label>
+      <label class="chk"><input type="checkbox" id="fPickerl"> nur Pickerl gültig</label>
+      <label class="chk"><input type="checkbox" id="fBelt"> Zahnriemen belegt</label>
+      <label class="chk"><input type="checkbox" id="fNoWarn"> ohne Warnsignale</label>
+      <label class="chk"><input type="checkbox" id="fDiesel"> nur TDI</label>
+      <label class="chk"><input type="checkbox" id="fDup" checked> Duplikate ausblenden</label>
+    </div>
+    <div class="row">
+      <label class="grow">max. Preis €
+        <input id="fPrice" type="number" step="500" placeholder="egal">
+      </label>
+      <label class="grow">Sortierung
+        <select id="sort">
+          <option value="score">Bewertung</option>
+          <option value="distance">Entfernung</option>
+          <option value="price">Preis</option>
+          <option value="km">km-Stand</option>
+          <option value="year">Baujahr (neueste)</option>
+        </select>
+      </label>
+    </div>
+    <div class="meta" id="meta"></div>
+  </section>
+
+  <main id="list"></main>
+
+  <div id="swipeBar" class="swipebar" hidden>
+    <button id="btnNope" class="round nope" title="Weg (←)">✕</button>
+    <button id="btnUndo" class="round undo" title="Rückgängig (Backspace)">↺</button>
+    <button id="btnLike" class="round like" title="Merken (→)">★</button>
+  </div>
+
+  <section class="panel links">
+    <h2>Direkt auf den Börsen suchen</h2>
+    <div id="portalLinks"></div>
+    <p class="hint">Daten werden live von den Börsen gelesen. Alle Angaben laut Inserat: Serviceheft, Rost &amp; Co. immer selbst bei der Besichtigung prüfen (am besten mit Ankaufstest beim ÖAMTC/ARBÖ).</p>
+  </section>
+
+  <template id="cardTpl">
+    <article class="card">
+      <div class="stamp"></div>
+      <div class="top">
+        <img loading="lazy" alt="">
+        <div class="head">
+          <div class="score"></div>
+          <h3><a target="_blank" rel="noopener"></a></h3>
+          <div class="facts"></div>
+          <div class="tags"></div>
+        </div>
+        <button class="fav" title="Merken">☆</button>
+      </div>
+      <ul class="crit"></ul>
+      <div class="warn"></div>
+      <details>
+        <summary>Details, Fragen an Verkäufer &amp; Besichtigungs-Checkliste</summary>
+        <div class="engine"></div>
+        <div class="evidence"></div>
+        <h4>Fragen an den Verkäufer</h4>
+        <ol class="questions"></ol>
+        <button class="copyQ ghost">Nachricht kopieren</button>
+        <h4>Besichtigung</h4>
+        <ul class="inspect"></ul>
+        <textarea class="note" placeholder="Eigene Notizen…"></textarea>
+      </details>
+    </article>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
