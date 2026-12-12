@@ -421,7 +421,7 @@ function esc(s) {
 
 // Links zur manuellen Suche direkt auf den Börsen (mit vorausgefüllten Filtern)
 function renderPortalLinks() {
-  const km = $('#maxKm').value || 200000;
+  const km = Math.round(+$('#maxKm').value) || 200000; // nur eine Zahl in den Links
   const r = $('#radius').value || 150;
   const as = new URLSearchParams({ atype: 'C', cy: 'A', body: 5, kmto: km, fregfrom: 2008, fregto: 2016, zipr: r, sort: 'age', desc: 1 });
   if (loc) { as.set('lat', loc.lat); as.set('lon', loc.lon); }
@@ -430,7 +430,7 @@ function renderPortalLinks() {
     ['AutoScout24', `https://www.autoscout24.at/lst/audi/a4?${as}`],
     ['gebrauchtwagen.at', `https://www.gebrauchtwagen.at/angebote/audi/a4`],
   ];
-  $('#portalLinks').innerHTML = links.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('');
+  $('#portalLinks').innerHTML = links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('');
 }
 
 // ---------- Init ----------
